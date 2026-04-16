@@ -4,10 +4,11 @@ import { Scoreboard } from './components/Scoreboard';
 import { BallEntry } from './components/BallEntry';
 import { MatchSummary } from './components/MatchSummary';
 import { useCricketGame } from './hooks/useCricketGame';
+import { Player } from './types/cricket';
 import './index.css';
 
 function App() {
-  const { match, startMatch, addBall, endInnings, undo, canUndo } = useCricketGame();
+  const { match, startMatch, addBall, setActiveBatsman, setActiveBowler, endInnings, undo, canUndo } = useCricketGame();
 
   if (!match) {
     return <MatchSetup onStartMatch={startMatch} />;
@@ -22,7 +23,7 @@ function App() {
       <div className="header">
         <h1>🏏 Cricket Score Pro!</h1>
         <p>
-          {match.innings[0].team} vs {match.team2}
+          {match.team1Name} vs {match.team2Name}
         </p>
       </div>
       <div className="content">
@@ -30,6 +31,8 @@ function App() {
         <BallEntry
           match={match}
           onAddBall={addBall}
+          onSetActiveBatsman={setActiveBatsman}
+          onSetActiveBowler={setActiveBowler}
           onEndInnings={endInnings}
           onUndo={undo}
           canUndo={canUndo}

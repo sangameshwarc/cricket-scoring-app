@@ -18,28 +18,98 @@ export function MatchSummary({ match, onNewMatch }: Props) {
             <h3 style={{ marginBottom: '15px', fontSize: '1.1rem', color: '#1f2937' }}>
               {innings.team} - {innings.totalRuns}/{innings.totalWickets} ({formatOvers(innings.totalBalls)})
             </h3>
-            <table className="scorecard-table">
-              <thead>
-                <tr>
-                  <th>Over</th>
-                  <th>Runs</th>
-                  <th>Wickets</th>
-                  <th>Wides</th>
-                  <th>No-balls</th>
-                </tr>
-              </thead>
-              <tbody>
-                {innings.overs.map((over) => (
-                  <tr key={over.overNumber}>
-                    <td>{over.overNumber}</td>
-                    <td>{over.totalRuns}</td>
-                    <td>{over.balls.filter(b => b.isDismissal).length}</td>
-                    <td>{over.widesCount}</td>
-                    <td>{over.noBallsCount}</td>
+            
+            {/* Batsmen Stats */}
+            <div style={{ marginBottom: '20px' }}>
+              <h4 style={{ fontSize: '0.95rem', marginBottom: '10px', color: '#374151' }}>Batsmen</h4>
+              <table className="scorecard-table">
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Runs</th>
+                    <th>Balls</th>
+                    <th>SR</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {innings.batsmen.map((batsman) => {
+                    const sr = batsman.ballsFaced > 0 
+                      ? ((batsman.runs / batsman.ballsFaced) * 100).toFixed(2)
+                      : '-';
+                    return (
+                      <tr key={batsman.id}>
+                        <td>{batsman.name}</td>
+                        <td>{batsman.runs}</td>
+                        <td>{batsman.ballsFaced}</td>
+                        <td>{sr}</td>
+                        <td>{batsman.isOut ? 'Out' : 'Not Out'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bowlers Stats */}
+            <div>
+              <h4 style={{ fontSize: '0.95rem', marginBottom: '10px', color: '#374151' }}>Bowlers</h4>
+              <table className="scorecard-table">
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Overs</th>
+                    <th>Runs</th>
+                    <th>Wickets</th>
+                    <th>Economy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {innings.bowlers.map((bowler) => {
+                    const overs = bowler.overs > 0 ? bowler.overs.toFixed(1) : '-';
+                    const economy = bowler.overs > 0 
+                      ? (bowler.runs / bowler.overs).toFixed(2)
+                      : '-';
+                    return (
+                      <tr key={bowler.id}>
+                        <td>{bowler.name}</td>
+                        <td>{overs}</td>
+                        <td>{bowler.runs}</td>
+                        <td>{bowler.wickets}</td>
+                        <td>{economy}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Over-by-Over */}
+            <div style={{ marginTop: '20px' }}>
+              <h4 style={{ fontSize: '0.95rem', marginBottom: '10px', color: '#374151' }}>Over-by-Over</h4>
+              <table className="scorecard-table">
+                <thead>
+                  <tr>
+                    <th>Over</th>
+                    <th>Runs</th>
+                    <th>Wickets</th>
+                    <th>Wides</th>
+                    <th>No-balls</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {innings.overs.map((over) => (
+                    <tr key={over.overNumber}>
+                      <td>{over.overNumber}</td>
+                      <td>{over.totalRuns}</td>
+                      <td>{over.balls.filter(b => b.isDismissal).length}</td>
+                      <td>{over.widesCount}</td>
+                      <td>{over.noBallsCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </div>
@@ -81,7 +151,7 @@ export function MatchSummary({ match, onNewMatch }: Props) {
 
           <div className="summary-grid">
             <div className="summary-item">
-              <h3>{match.team1}</h3>
+              <h3>{match.team1Name}</h3>
               <p>
                 {match.innings[0].totalRuns}/{match.innings[0].totalWickets}
                 <br />
@@ -90,7 +160,7 @@ export function MatchSummary({ match, onNewMatch }: Props) {
             </div>
             {match.innings[1] && (
               <div className="summary-item">
-                <h3>{match.team2}</h3>
+                <h3>{match.team2Name}</h3>
                 <p>
                   {match.innings[1].totalRuns}/{match.innings[1].totalWickets}
                   <br />

@@ -1,4 +1,4 @@
-import { Match, Innings, CricketFormat } from '../types/cricket';
+import { Match, Innings, CricketFormat, Team, Batsman, Bowler, Player } from '../types/cricket';
 
 export function getMaxOvers(format: CricketFormat): number {
   switch (format) {
@@ -15,13 +15,35 @@ export function getMaxOvers(format: CricketFormat): number {
 
 export function createInitialInnings(
   inningsNumber: number,
-  team: string
+  team: string,
+  teamPlayers: Player[] = []
 ): Innings {
+  const batsmen: Batsman[] = teamPlayers.map((player) => ({
+    id: player.id,
+    name: player.name,
+    jerseyNumber: player.jerseyNumber,
+    runs: 0,
+    ballsFaced: 0,
+    isActive: false,
+    isOut: false,
+  }));
+
+  const bowlers: Bowler[] = teamPlayers.map((player) => ({
+    id: player.id,
+    name: player.name,
+    jerseyNumber: player.jerseyNumber,
+    overs: 0,
+    maidens: 0,
+    runs: 0,
+    wickets: 0,
+    isActive: false,
+  }));
+
   return {
     inningsNumber,
     team,
-    batsmen: [],
-    bowlers: [],
+    batsmen,
+    bowlers,
     overs: [],
     totalRuns: 0,
     totalWickets: 0,
@@ -31,22 +53,37 @@ export function createInitialInnings(
   };
 }
 
+export function createTeam(name: string, players: Player[]): Team {
+  return {
+    name,
+    players,
+  };
+}
+
 export function createInitialMatch(
-  team1: string,
-  team2: string,
+  team1Name: string,
+  team2Name: string,
   format: CricketFormat,
-  tossWinner: string
+  tossWinner: string,
+  team1Players: Player[] = [],
+  team2Players: Player[] = []
 ): Match {
-  const team1BattingFirst = tossWinner === team1;
-  const battingTeam = team1BattingFirst ? team1 : team2;
+  const team1BattingFirst = tossWinner === team1Name;
+  const battingTeam = team1BattingFirst ? team1Name : team2Name;
+  const battingTeamPlayers = team1BattingFirst ? team1Players : team2Players;
+
+  const team1 = createTeam(team1Name, team1Players);
+  const team2 = createTeam(team2Name, team2Players);
 
   return {
     id: `match_${Date.now()}`,
+    team1Name,
+    team2Name,
     team1,
     team2,
     format,
     tossWinner,
-    innings: [createInitialInnings(1, battingTeam)],
+    innings: [createInitialInnings(1, battingTeam, battingTeamPlayers)],
     currentInnings: 0,
     status: 'in_progress',
   };

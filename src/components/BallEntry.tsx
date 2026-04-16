@@ -10,8 +10,12 @@ interface Props {
     isWide: boolean,
     isNoBall: boolean,
     isDismissal: boolean,
-    dismissalType?: DismissalType
+    dismissalType?: DismissalType,
+    batsmanId?: string,
+    bowlerId?: string
   ) => void;
+  onSetActiveBatsman: (batsmanId: string) => void;
+  onSetActiveBowler: (bowlerId: string) => void;
   onEndInnings: () => void;
   onUndo: () => void;
   canUndo: boolean;
@@ -20,6 +24,8 @@ interface Props {
 export function BallEntry({
   match,
   onAddBall,
+  onSetActiveBatsman,
+  onSetActiveBowler,
   onEndInnings,
   onUndo,
   canUndo,
@@ -34,23 +40,39 @@ export function BallEntry({
   const isInningsComplete =
     currentInnings.totalBalls >= maxBalls || currentInnings.allOut || currentInnings.completed;
 
+  const activeBatsman = currentInnings.batsmen.find(b => b.isActive);
+  const activeBowler = currentInnings.bowlers.find(b => b.isActive);
+  
+  const availableBatsmen = currentInnings.batsmen.filter(b => !b.isOut);
+  const availableBowlers = currentInnings.bowlers;
+
+  // Auto-select first available players if none selected
+  React.useEffect(() => {
+    if (!activeBatsman && availableBatsmen.length > 0) {
+      onSetActiveBatsman(availableBatsmen[0].id);
+    }
+    if (!activeBowler && availableBowlers.length > 0) {
+      onSetActiveBowler(availableBowlers[0].id);
+    }
+  }, [currentInnings.inningsNumber]);
+
   const handleRunClick = (runs: number) => {
-    if (!isInningsComplete) {
-      onAddBall(runs, false, false, false);
+    if (!isInningsComplete && activeBatsman && activeBowler) {
+      onAddBall(runs, false, false, false, undefined, activeBatsman.id, activeBowler.id);
       resetForm();
     }
   };
 
   const handleWideClick = () => {
-    if (!isInningsComplete) {
-      onAddBall(0, true, false, false);
+    if (!isInningsComplete && activeBatsman && activeBowler) {
+      onAddBall(0, true, false, false, undefined, activeBatsman.id, activeBowler.id);
       resetForm();
     }
   };
 
   const handleNoBallClick = () => {
-    if (!isInningsComplete) {
-      onAddBall(0, false, true, false);
+    if (!isInningsComplete && activeBatsman && activeBowler) {
+      onAddBall(0, false, true, false, undefined, activeBatsman.id, activeBowler.id);
       resetForm();
     }
   };
@@ -63,34 +85,85 @@ export function BallEntry({
   };
 
   const handleDismissalSelect = (dismissalType: DismissalType) => {
-    onAddBall(0, false, false, true, dismissalType);
-    setShowDismissalModal(false);
-    resetForm();
+    if (activeBatsman && activeBowler) {
+      onAddBall(0, false, false, true, dismissalType, activeBatsman.id, activeBowler.id);
+      setShowDismissalModal(false);
+      resetForm();
+    }
   };
 
   const resetForm = () => {
     setIsDismissal(false);
   };
 
+  const strikeRate = activeBatsman && activeBatsman.ballsFaced > 0 
+    ? ((activeBatsman.runs / activeBatsman.ballsFaced) * 100).toFixed(2)
+    : '-';
+
   return (
     <>
       <div className="ball-entry">
         <h2>Score Input</h2>
 
+        {/* Player Selection */}
+        <div className="player-selection">
+          <div className="select-group">
+            <label htmlFor="batsman-select">Batsman</label>
+            <select
+              id="batsman-select"
+              value={activeBatsman?.id || ''}
+              onChange={(e) => onSetActiveBatsman(e.target.value)}
+              disabled={isInningsComplete || availableBatsmen.length === 0}
+            >
+              <option value="">Select Batsman</option>
+              {availableBatsmen.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} (#{b.jerseyNumber || '-'})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="select-group">
+            <label htmlFor="bowler-select">Bowler</label>
+            <select
+              id="bowler-select"
+              value={activeBowler?.id || ''}
+              onChange={(e) => onSetActiveBowler(e.target.value)}
+              disabled={isInningsComplete || availableBowlers.length === 0}
+            >
+              <option value="">Select Bowler</option>
+              {availableBowlers.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} (#{b.jerseyNumber || '-'})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <div className="current-players">
           <div className="player-info">
             <strong>Batsman</strong>
-            <div className="player-name">Batter 1</div>
-            <div style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '5px' }}>
-              Next ball ready ⚡
+            <div className="player-name">
+              {activeBatsman ? activeBatsman.name : 'None Selected'}
             </div>
+            {activeBatsman && (
+              <div style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '5px' }}>
+                {activeBatsman.runs} runs • {activeBatsman.ballsFaced} balls • SR: {strikeRate}
+              </div>
+            )}
           </div>
           <div className="player-info">
             <strong>Bowler</strong>
-            <div className="player-name">Bowler 1</div>
-            <div style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '5px' }}>
-              {currentInnings.totalBalls % 6}/{Math.floor(currentInnings.totalBalls / 6)} balls
+            <div className="player-name">
+              {activeBowler ? activeBowler.name : 'None Selected'}
             </div>
+            {activeBowler && (
+              <div style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '5px' }}>
+                {activeBowler.wickets} wickets • {activeBowler.runs} runs given
+              </div>
+            )}
           </div>
         </div>
 
@@ -104,7 +177,7 @@ export function BallEntry({
               key={runs}
               className="run-button"
               onClick={() => handleRunClick(runs)}
-              disabled={isInningsComplete}
+              disabled={isInningsComplete || !activeBatsman || !activeBowler}
               title={`Record ${runs} runs`}
             >
               {runs}
@@ -116,7 +189,7 @@ export function BallEntry({
           <button
             className="special-button"
             onClick={handleWideClick}
-            disabled={isInningsComplete}
+            disabled={isInningsComplete || !activeBatsman || !activeBowler}
             title="Record a wide ball"
           >
             📏 Wide
@@ -124,7 +197,7 @@ export function BallEntry({
           <button
             className="special-button"
             onClick={handleNoBallClick}
-            disabled={isInningsComplete}
+            disabled={isInningsComplete || !activeBatsman || !activeBowler}
             title="Record a no-ball"
           >
             ⚠️ No Ball
@@ -132,7 +205,7 @@ export function BallEntry({
           <button
             className="special-button dismissal"
             onClick={handleWicketClick}
-            disabled={currentInnings.totalWickets >= 10 || isInningsComplete}
+            disabled={currentInnings.totalWickets >= 10 || isInningsComplete || !activeBatsman || !activeBowler}
             title="Record a dismissal"
           >
             💀 Wicket
